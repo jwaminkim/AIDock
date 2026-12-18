@@ -398,3 +398,18 @@ FodyWeavers.xsd
 # JetBrains Rider
 *.sln.iml
 
+
+bin/
+obj/
+publish/
+.vs/
+*.user
+
+# AI 작업 파일 / 개인 설정 (전역 규칙 7)
+CLAUDE.md
+AGENTS.md
+handoff.md
+mistake-log.md
+CLAUDE.local.md
+.claude/
+.mcp.json

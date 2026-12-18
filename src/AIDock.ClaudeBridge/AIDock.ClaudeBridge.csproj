@@ -1,0 +1,20 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>ClaudeBridge</AssemblyName>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <!-- SQLite 등이 딸려 오지 않도록 필요한 파일만 함께 컴파일한다. -->
+  <ItemGroup>
+    <Compile Include="..\AIDock.Core\ClaudeLimitStore.cs" />
+    <Compile Include="..\AIDock.Core\DisplayText.cs" />
+    <Compile Include="..\AIDock.Core\JsonExtensions.cs" />
+    <Compile Include="..\AIDock.Core\Models.cs" />
+  </ItemGroup>
+
+</Project>

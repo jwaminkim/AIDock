@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AIDock.App/AIDock.App.csproj" />
+    <Project Path="src/AIDock.ClaudeBridge/AIDock.ClaudeBridge.csproj" />
+    <Project Path="src/AIDock.Core/AIDock.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AIDock.Core.Tests/AIDock.Core.Tests.csproj" />
+  </Folder>
+</Solution>
