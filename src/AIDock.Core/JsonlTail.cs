@@ -29,7 +29,16 @@ internal sealed class JsonlTail
     }
 
     /// <returns>처리한 바이트 수</returns>
-    public static long ReadLines(Stream stream, Action<ReadOnlyMemory<byte>> onLine, bool includeLastLine)
+    public static long ReadLines(Stream stream, Action<ReadOnlyMemory<byte>> onLine, bool includeLastLine) =>
+        ReadLines(stream, line =>
+        {
+            onLine(line);
+            return true;
+        }, includeLastLine);
+
+    /// <param name="onLine">false를 반환하면 더 읽지 않는다.</param>
+    /// <returns>처리한 바이트 수</returns>
+    public static long ReadLines(Stream stream, Func<ReadOnlyMemory<byte>, bool> onLine, bool includeLastLine)
     {
         var buffer = ArrayPool<byte>.Shared.Rent(256 * 1024);
         try
@@ -57,7 +66,8 @@ internal sealed class JsonlTail
                 while ((newline = buffer.AsSpan(scanFrom, filled - scanFrom).IndexOf((byte)'\n')) >= 0)
                 {
                     var end = scanFrom + newline;
-                    onLine(buffer.AsMemory(lineStart, end - lineStart));
+                    if (!onLine(buffer.AsMemory(lineStart, end - lineStart)))
+                        return consumed + end + 1;
                     lineStart = scanFrom = end + 1;
                 }
 

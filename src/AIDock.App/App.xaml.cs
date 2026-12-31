@@ -16,6 +16,7 @@ public partial class App : Application
 
     private readonly ClaudeProvider _claude = new(AppPaths.ClaudeConfig, AppPaths.ClaudeLimits);
     private readonly ClaudeTaskTracker _tracker = new(AppPaths.ClaudeSessions, AppPaths.Tasks);
+    private readonly SessionHistory _history = new(AppPaths.ClaudeProjects);
     private readonly HashSet<string> _loggedErrors = [];
 
     // 이미 알린 작업. 같은 작업이 다시 기다리면 시각이 달라져 새로 알린다.
@@ -32,6 +33,7 @@ public partial class App : Application
     private TrayIcon? _tray;
     private WidgetWindow? _widget;
     private SetupWindow? _setup;
+    private SessionPickerWindow? _picker;
     private bool _releasedAfterFirstRead;
 
     protected override void OnStartup(StartupEventArgs e)
@@ -81,12 +83,14 @@ public partial class App : Application
             Render();
         };
         _widget.TaskRequested += (command, view) => RunTaskCommand(command, view.Id);
-        _widget.ProjectRequested += (command, view) => OpenTerminal(view.FullPath, command switch
+        _widget.ProjectRequested += (command, view) =>
         {
-            ProjectCommand.Continue => ["--continue"],
-            ProjectCommand.Pick => ["--resume"],
-            _ => [],
-        });
+            if (command == ProjectCommand.Pick)
+                ShowSessions(view.FullPath);
+            else
+                OpenTerminal(view.FullPath, command == ProjectCommand.Continue ? ["--continue"] : []);
+        };
+        _widget.AllSessionsRequested += () => ShowSessions(null);
         _widget.Moved += () =>
         {
             (_settings.Left, _settings.Top) = (_widget.Left, _widget.Top);
@@ -228,11 +232,7 @@ public partial class App : Application
                 Render();
                 break;
             case TaskCommand.Reopen when !task.IsLive:
-                // 새 세션이 목록에 나타나기 전에 두 번 누르면 같은 대화가 두 번 열린다.
-                if (_lastReopened.Id == sessionId && DateTimeOffset.Now - _lastReopened.Time < TimeSpan.FromSeconds(10))
-                    return;
-                _lastReopened = (sessionId, DateTimeOffset.Now);
-                OpenTerminal(task.Directory, "--resume", sessionId);
+                Resume(task.Directory, sessionId);
                 break;
             case TaskCommand.Go when task.IsLive:
                 var title = _tracker.FindTerminalTitle(task.ProcessId);
@@ -254,6 +254,47 @@ public partial class App : Application
                 Render();
                 break;
         }
+    }
+
+    private void Resume(string directory, string sessionId)
+    {
+        // 새 세션이 목록에 나타나기 전에 두 번 누르면 같은 대화가 두 번 열린다.
+        if (_lastReopened.Id == sessionId && DateTimeOffset.Now - _lastReopened.Time < TimeSpan.FromSeconds(10))
+            return;
+        _lastReopened = (sessionId, DateTimeOffset.Now);
+        OpenTerminal(directory, "--resume", sessionId);
+    }
+
+    /// <param name="folder">이 폴더의 대화만 보인다. null이면 모두</param>
+    private void ShowSessions(string? folder)
+    {
+        if (_picker is not null)
+        {
+            _picker.ShowFolder(folder);
+            return;
+        }
+        _picker = new SessionPickerWindow(_history,
+            () => _tasks.Where(t => t.IsLive).Select(t => t.SessionId).ToHashSet(StringComparer.OrdinalIgnoreCase), folder);
+        _picker.OpenRequested += session =>
+        {
+            if (session.IsLive)
+                RunTaskCommand(TaskCommand.Go, session.Id);
+            else
+                Resume(session.Directory, session.Id);
+        };
+        _picker.ReadFailed += e => LogError("history", e);
+        _picker.Closed += (_, _) =>
+        {
+            _picker = null;
+            ReleaseMemory();
+        };
+        // 위젯 왼쪽에 띄우고, 자리가 없으면 오른쪽에 띄운다.
+        const double shadow = 12;
+        var left = _widget!.Left - _picker.Width + shadow;
+        _picker.Left = left >= SystemParameters.VirtualScreenLeft ? left : _widget.Left + _widget.ActualWidth - shadow;
+        _picker.Top = _widget.Top;
+        _picker.Show();
+        _picker.Activate();
     }
 
     private void OpenTerminal(string directory, params string[] arguments)

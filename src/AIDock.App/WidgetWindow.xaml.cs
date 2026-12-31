@@ -48,6 +48,7 @@ public partial class WidgetWindow : Window
     public event Action<WidgetSection>? SectionToggled;
     public event Action<TaskCommand, TaskView>? TaskRequested;
     public event Action<ProjectCommand, RecentView>? ProjectRequested;
+    public event Action? AllSessionsRequested;
 
     /// <summary>사용자가 창을 끌어 옮긴 뒤 호출된다.</summary>
     public event Action? Moved;
@@ -206,35 +207,8 @@ public partial class WidgetWindow : Window
     }
 
     // 모니터를 빼거나 해상도가 바뀌어도 창을 잃어버리지 않게 한다. 내용이 늘어나도 작업 표시줄에 가리지 않게 한다.
-    private void KeepOnScreen()
-    {
-        if (double.IsNaN(Left) || double.IsNaN(Top))
-            return;
-        if (PresentationSource.FromVisual(this)?.CompositionTarget is { } target)
-        {
-            const uint nearest = 2;
-            var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
-            if (GetMonitorInfo(MonitorFromWindow(new WindowInteropHelper(this).Handle, nearest), ref info))
-            {
-                var topLeft = target.TransformFromDevice.Transform(new Point(info.Work.Left, info.Work.Top));
-                var bottomRight = target.TransformFromDevice.Transform(new Point(info.Work.Right, info.Work.Bottom));
-                Left = Math.Max(topLeft.X, Math.Min(Left, bottomRight.X - ActualWidth));
-                Top = Math.Max(topLeft.Y, Math.Min(Top, bottomRight.Y - ActualHeight));
-                return;
-            }
-        }
-        var (x, y) = (SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop);
-        Left = Math.Max(x, Math.Min(Left, x + SystemParameters.VirtualScreenWidth - Width));
-        Top = Math.Max(y, Math.Min(Top, y + SystemParameters.VirtualScreenHeight - ActualHeight));
-    }
+    private void KeepOnScreen() => ScreenEdge.Keep(this);
 
-    [StructLayout(LayoutKind.Sequential)]
-    private struct Rect { public int Left, Top, Right, Bottom; }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct MonitorInfo { public int Size; public Rect Monitor, Work; public uint Flags; }
-
-    [DllImport("user32")] private static extern nint MonitorFromWindow(nint window, uint flags);
     [DllImport("user32", EntryPoint = "GetWindowLongW")] private static extern int GetWindowLong(nint window, int index);
     [DllImport("user32", EntryPoint = "SetWindowLongW")] private static extern int SetWindowLong(nint window, int index, int value);
     [DllImport("user32")] private static extern bool GetCursorPos(out CursorPoint point);
@@ -244,7 +218,6 @@ public partial class WidgetWindow : Window
         public int X;
         public int Y;
     }
-    [DllImport("user32")] private static extern bool GetMonitorInfo(nint monitor, ref MonitorInfo info);
 
     // Alt+F4로 닫아도 트레이에서 다시 열 수 있게 숨기기만 한다. 앱 종료 중에는 WPF가 취소를 무시한다.
     protected override void OnClosing(CancelEventArgs e)
@@ -294,6 +267,8 @@ public partial class WidgetWindow : Window
         var button = (Button)sender;
         TaskRequested?.Invoke((TaskCommand)button.CommandParameter, (TaskView)button.DataContext);
     }
+
+    private void OnAllSessionsClick(object sender, RoutedEventArgs e) => AllSessionsRequested?.Invoke();
 
     private void OnProjectClick(object sender, RoutedEventArgs e)
     {

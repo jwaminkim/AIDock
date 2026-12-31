@@ -235,7 +235,7 @@
                     <Button Content="새 대화" CommandParameter="{x:Static app:ProjectCommand.New}" Click="OnProjectClick"
                             Style="{StaticResource SmallButton}" ToolTip="새 대화로 시작합니다" />
                     <Button Content="지난 대화 골라서 열기" CommandParameter="{x:Static app:ProjectCommand.Pick}" Click="OnProjectClick"
-                            Style="{StaticResource SmallButton}" ToolTip="지난 대화 목록을 띄워 골라서 이어서 시작합니다" />
+                            Style="{StaticResource SmallButton}" ToolTip="이 폴더의 지난 대화를 골라서 이어서 엽니다" />
                 </StackPanel>
             </StackPanel>
         </DataTemplate>
@@ -292,7 +292,11 @@
                     <StackPanel x:Name="RecentPanel">
                         <Button x:Name="RecentHeader" Content="최근 프로젝트" Style="{StaticResource SectionButton}" Click="OnSectionClick" />
                         <StackPanel x:Name="RecentBody" Margin="0,0,0,5">
-                            <TextBlock Text="Claude Code로 열립니다" Style="{StaticResource NoteText}" />
+                            <DockPanel Margin="14,0,14,6">
+                                <Button DockPanel.Dock="Right" Content="모든 지난 대화" Style="{StaticResource SmallButton}" Click="OnAllSessionsClick"
+                                        ToolTip="모든 폴더의 지난 대화를 골라서 엽니다" />
+                                <TextBlock Text="Claude Code로 열립니다" Style="{StaticResource NoteText}" Margin="0" VerticalAlignment="Center" />
+                            </DockPanel>
                             <ItemsControl x:Name="RecentItems" Focusable="False" ItemTemplate="{StaticResource Project}" />
                         </StackPanel>
                     </StackPanel>

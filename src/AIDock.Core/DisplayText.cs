@@ -67,6 +67,17 @@ public static class DisplayText
             _ => time.LocalDateTime.ToString("M'/'d", Invariant),
         };
 
+    /// <summary>오늘이면 "3시간 전", 그 전이면 "어제"나 날짜</summary>
+    public static string Ago(DateTimeOffset time, DateTimeOffset now)
+    {
+        var span = now - time;
+        if (span < TimeSpan.FromMinutes(1))
+            return "방금";
+        if (span < TimeSpan.FromHours(1))
+            return $"{(int)span.TotalMinutes}분 전";
+        return time.LocalDateTime.Date == now.LocalDateTime.Date ? $"{(int)span.TotalHours}시간 전" : LastUsed(time, now);
+    }
+
     /// <summary>길면 가운데 폴더를 줄인다. 드라이브와 마지막 폴더는 항상 남긴다.</summary>
     public static string ShortPath(string path, int width = 46)
     {
